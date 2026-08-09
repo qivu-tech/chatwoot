@@ -128,6 +128,33 @@ describe('#validateLoggedInRoutes', () => {
           ).toEqual(`accounts/1/dashboard`);
         });
       });
+      describe('when qivu account policy hides a module', () => {
+        it('blocks direct navigation to settings', () => {
+          expect(
+            validateLoggedInRoutes(
+              {
+                name: 'canned_list',
+                path: '/app/accounts/1/settings/canned-response/list',
+                params: { accountId: 1 },
+                meta: { permissions: ['agent'] },
+              },
+              {
+                accounts: [
+                  {
+                    id: 1,
+                    role: 'agent',
+                    permissions: ['agent'],
+                    status: 'active',
+                    custom_attributes: {
+                      qivu_brand: { modules: { settings: false } },
+                    },
+                  },
+                ],
+              }
+            )
+          ).toEqual('accounts/1/dashboard');
+        });
+      });
       describe('when route is suspended route', () => {
         it('returns dashboard url', () => {
           expect(

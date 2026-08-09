@@ -2,6 +2,8 @@
 @layer base {
   // NEXT COLORS START
   :root {
+    // Installation default. Account-scoped white label may replace it at runtime.
+    --brand-color: 39 129 246;
     // slate
     --slate-1: 252 252 253;
     --slate-2: 249 249 251;

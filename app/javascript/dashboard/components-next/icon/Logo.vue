@@ -1,17 +1,13 @@
 <script setup>
 import { useAttrs } from 'vue';
-import { useMapGetter } from 'dashboard/composables/store';
+import { useAccountBranding } from 'dashboard/composables/useAccountBranding';
 
 const attrs = useAttrs();
-const globalConfig = useMapGetter('globalConfig/get');
+const { logoUrl } = useAccountBranding();
 </script>
 
 <template>
-  <img
-    v-if="globalConfig.logoThumbnail"
-    v-bind="attrs"
-    :src="globalConfig.logoThumbnail"
-  />
+  <img v-if="logoUrl" v-bind="attrs" :src="logoUrl" />
   <svg
     v-else
     v-once

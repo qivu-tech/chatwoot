@@ -21,6 +21,7 @@ import ChannelIcon from 'next/icon/ChannelIcon.vue';
 import SidebarAccountSwitcher from './SidebarAccountSwitcher.vue';
 import Logo from 'next/icon/Logo.vue';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
+import { useAccountBranding } from 'dashboard/composables/useAccountBranding';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -37,6 +38,7 @@ const emit = defineEmits([
 ]);
 
 const { accountScopedRoute, isOnChatwootCloud } = useAccount();
+const { isModuleEnabled } = useAccountBranding();
 const store = useStore();
 const searchShortcut = useKbd([`$mod`, 'k']);
 const { t } = useI18n();
@@ -278,7 +280,7 @@ const newReportRoutes = () => [
 const reportRoutes = computed(() => newReportRoutes());
 
 const menuItems = computed(() => {
-  return [
+  const items = [
     {
       name: 'Inbox',
       label: t('SIDEBAR.INBOX'),
@@ -787,6 +789,20 @@ const menuItems = computed(() => {
       ],
     },
   ];
+  const moduleByMenu = {
+    Conversation: 'conversations',
+    Contacts: 'contacts',
+    Reports: 'reports',
+    Campaigns: 'campaigns',
+    Companies: 'companies',
+    Captain: 'captain',
+    Portals: 'portals',
+    Settings: 'settings',
+  };
+  return items.filter(item => {
+    const moduleName = moduleByMenu[item.name];
+    return moduleName ? isModuleEnabled(moduleName) : true;
+  });
 });
 </script>
 

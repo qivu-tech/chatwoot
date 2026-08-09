@@ -61,6 +61,24 @@ export const validateLoggedInRoutes = (to, user) => {
     return `app/login`;
   }
 
+  const modules = currentAccount.custom_attributes?.qivu_brand?.modules;
+  if (modules) {
+    const path = to.path || '';
+    const modulePaths = {
+      settings: /\/accounts\/\d+\/settings(?:\/|$)/,
+      reports: /\/accounts\/\d+\/reports(?:\/|$)/,
+      campaigns: /\/accounts\/\d+\/campaigns(?:\/|$)/,
+      companies: /\/accounts\/\d+\/companies(?:\/|$)/,
+      captain: /\/accounts\/\d+\/captain(?:\/|$)/,
+      portals: /\/accounts\/\d+\/portals(?:\/|$)/,
+    };
+    const blocked = Object.entries(modulePaths).some(
+      ([moduleName, pattern]) =>
+        modules[moduleName] === false && pattern.test(path)
+    );
+    if (blocked) return `accounts/${to.params.accountId}/dashboard`;
+  }
+
   const isCurrentAccountActive = currentAccount.status === 'active';
 
   if (isCurrentAccountActive) {

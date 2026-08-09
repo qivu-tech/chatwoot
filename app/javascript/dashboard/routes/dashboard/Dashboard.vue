@@ -1,5 +1,11 @@
 <script>
-import { defineAsyncComponent, ref, computed } from 'vue';
+import {
+  defineAsyncComponent,
+  ref,
+  computed,
+  watch,
+  onBeforeUnmount,
+} from 'vue';
 
 import NextSidebar from 'next/sidebar/Sidebar.vue';
 import WootKeyShortcutModal from 'dashboard/components/widgets/modal/WootKeyShortcutModal.vue';
@@ -25,6 +31,10 @@ import CopilotContainer from 'dashboard/components/copilot/CopilotContainer.vue'
 
 import MobileSidebarLauncher from 'dashboard/components-next/sidebar/MobileSidebarLauncher.vue';
 import { useCallsStore } from 'dashboard/stores/calls';
+import {
+  hexToRgbChannels,
+  useAccountBranding,
+} from 'dashboard/composables/useAccountBranding';
 
 export default {
   components: {
@@ -44,6 +54,20 @@ export default {
     const { accountId } = useAccount();
     const { width: windowWidth } = useWindowSize();
     const callsStore = useCallsStore();
+    const { primaryColor } = useAccountBranding();
+    watch(
+      primaryColor,
+      color => {
+        const channels = hexToRgbChannels(color);
+        if (channels)
+          document.documentElement.style.setProperty('--brand-color', channels);
+        else document.documentElement.style.removeProperty('--brand-color');
+      },
+      { immediate: true }
+    );
+    onBeforeUnmount(() => {
+      document.documentElement.style.removeProperty('--brand-color');
+    });
 
     return {
       uiSettings,
