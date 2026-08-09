@@ -36,6 +36,14 @@ class Rack::Attack
     def path_without_extentions
       path[/^[^.]+/]
     end
+
+    def login_request?
+      path_without_extentions == '/auth/sign_in' && post?
+    end
+
+    def sso_login_request?
+      login_request? && params['sso_auth_token'].present?
+    end
   end
 
   ### Safelist IPs from Environment Variable ###
@@ -89,20 +97,34 @@ class Rack::Attack
   end
 
   # ### Prevent Brute-Force Login Attacks ###
-  # Exclude MFA verification attempts from regular login throttling
+  # MFA and SSO have dedicated throttles below. Keeping them out of the
+  # password-login buckets prevents embedded SSO refreshes (and users behind
+  # the same NAT) from locking one another out.
   throttle('login/ip', limit: 5, period: 5.minutes) do |req|
-    if req.path_without_extentions == '/auth/sign_in' && req.post? && req.params['mfa_token'].blank?
-      # Skip if this is an MFA verification request
+    if req.login_request? && req.params['mfa_token'].blank? && !req.sso_login_request?
       req.ip
     end
   end
 
   throttle('login/email', limit: 10, period: 15.minutes) do |req|
-    # Skip if this is an MFA verification request
-    if req.path_without_extentions == '/auth/sign_in' && req.post? && req.params['mfa_token'].blank?
+    if req.login_request? && req.params['mfa_token'].blank? && !req.sso_login_request?
       # ref: https://github.com/rack/rack-attack/issues/399
       # NOTE: This line used to throw ArgumentError /rails/action_mailbox/sendgrid/inbound_emails : invalid byte sequence in UTF-8
       # Hence placed in the if block
+      email = req.params['email'].presence || ActionDispatch::Request.new(req.env).params['email'].presence
+      email.to_s.downcase.gsub(/\s+/, '')
+    end
+  end
+
+  # SSO tokens are random, short-lived and single-use. Apply separate limits
+  # so normal iframe reloads do not consume the much smaller password-login
+  # allowance, while malformed or abusive SSO traffic remains bounded.
+  throttle('sso_login/ip', limit: ENV.fetch('RACK_ATTACK_SSO_LOGIN_IP_LIMIT', '60').to_i, period: 5.minutes) do |req|
+    req.ip if req.sso_login_request?
+  end
+
+  throttle('sso_login/email', limit: ENV.fetch('RACK_ATTACK_SSO_LOGIN_EMAIL_LIMIT', '30').to_i, period: 15.minutes) do |req|
+    if req.sso_login_request?
       email = req.params['email'].presence || ActionDispatch::Request.new(req.env).params['email'].presence
       email.to_s.downcase.gsub(/\s+/, '')
     end
