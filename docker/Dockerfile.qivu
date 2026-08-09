@@ -1,0 +1,12 @@
+# Qivu release image.
+#
+# Build the frontend first (`RAILS_ENV=production pnpm exec vite build`), then
+# layer the generated assets and the small Ruby customizations over the pinned,
+# already-compiled Chatwoot image. This avoids rebuilding native gems and keeps
+# the release byte-for-byte on the same 4.14.1 runtime used in production.
+ARG BASE_IMAGE=chatwoot/chatwoot:v4.14.1
+FROM ${BASE_IMAGE}
+
+COPY public/vite /app/public/vite
+COPY app/views/api/v1/models/_account.json.jbuilder /app/app/views/api/v1/models/_account.json.jbuilder
+COPY config/initializers/zz_qivu_frame_ancestors.rb /app/config/initializers/zz_qivu_frame_ancestors.rb
