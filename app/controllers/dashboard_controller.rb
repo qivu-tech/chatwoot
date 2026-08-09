@@ -44,7 +44,34 @@ class DashboardController < ActionController::Base
   end
 
   def set_global_config
-    @global_config = GlobalConfig.get(*GLOBAL_CONFIG_KEYS).merge(app_config)
+    @global_config = GlobalConfig.get(*GLOBAL_CONFIG_KEYS)
+                                 .merge(qivu_branding_config)
+                                 .merge(app_config)
+  end
+
+  # The upstream configuration loader gives database values precedence over
+  # environment variables. That is useful for a regular self-hosted install,
+  # but it makes a previously bootstrapped instance keep rendering Chatwoot's
+  # name and assets even after the deployment is configured as white-label.
+  #
+  # The Qivu image opts into an infrastructure-owned global fallback. Account
+  # branding still wins inside the authenticated dashboard; this only ensures
+  # that login/bootstrap HTML never exposes the upstream product.
+  def qivu_branding_config
+    return {} unless ENV['QIVU_WHITE_LABEL'] == 'true'
+
+    {
+      'INSTALLATION_NAME' => ENV.fetch('INSTALLATION_NAME', 'Qivu'),
+      'BRAND_NAME' => ENV.fetch('BRAND_NAME', 'Qivu'),
+      'BRAND_URL' => ENV.fetch('BRAND_URL', 'https://qivu.com.br'),
+      'WIDGET_BRAND_URL' => ENV.fetch('WIDGET_BRAND_URL', 'https://qivu.com.br'),
+      'TERMS_URL' => ENV.fetch('TERMS_URL', 'https://qivu.com.br'),
+      'PRIVACY_URL' => ENV.fetch('PRIVACY_URL', 'https://qivu.com.br'),
+      'LOGO' => ENV.fetch('LOGO', '/brand-assets/logo.svg'),
+      'LOGO_DARK' => ENV.fetch('LOGO_DARK', '/brand-assets/logo_dark.svg'),
+      'LOGO_THUMBNAIL' => ENV.fetch('LOGO_THUMBNAIL', '/brand-assets/logo_thumbnail.svg'),
+      'DISPLAY_MANIFEST' => false
+    }
   end
 
   def set_dashboard_scripts

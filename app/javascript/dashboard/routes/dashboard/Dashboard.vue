@@ -54,7 +54,7 @@ export default {
     const { accountId } = useAccount();
     const { width: windowWidth } = useWindowSize();
     const callsStore = useCallsStore();
-    const { primaryColor } = useAccountBranding();
+    const { branding, primaryColor } = useAccountBranding();
     watch(
       primaryColor,
       color => {
@@ -64,6 +64,31 @@ export default {
         else document.documentElement.style.removeProperty('--brand-color');
       },
       { immediate: true }
+    );
+    watch(
+      branding,
+      accountBrand => {
+        if (!accountBrand) return;
+
+        document.title = `${accountBrand.name || 'Qivu'} | Atendimento`;
+        const favicon = document.querySelector('link[rel~="icon"]');
+        if (favicon && accountBrand.logoUrl)
+          favicon.href = accountBrand.logoUrl;
+
+        // The portal keeps its own branded loading surface above the iframe.
+        // Only release it after the account payload (and therefore its brand
+        // and module policy) has reached the authenticated dashboard.
+        if (window.parent !== window) {
+          let targetOrigin = '*';
+          try {
+            targetOrigin = new URL(document.referrer).origin;
+          } catch {
+            // No referrer is harmless; the message carries no user data.
+          }
+          window.parent.postMessage({ type: 'qivu-crm-ready' }, targetOrigin);
+        }
+      },
+      { immediate: true, flush: 'post' }
     );
     onBeforeUnmount(() => {
       document.documentElement.style.removeProperty('--brand-color');

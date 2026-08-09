@@ -8,5 +8,6 @@ ARG BASE_IMAGE=chatwoot/chatwoot:v4.14.1
 FROM ${BASE_IMAGE}
 
 COPY public/vite /app/public/vite
+COPY app/controllers/dashboard_controller.rb /app/app/controllers/dashboard_controller.rb
 COPY app/views/api/v1/models/_account.json.jbuilder /app/app/views/api/v1/models/_account.json.jbuilder
 COPY config/initializers/zz_qivu_frame_ancestors.rb /app/config/initializers/zz_qivu_frame_ancestors.rb
