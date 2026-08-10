@@ -67,7 +67,20 @@ export async function useDetectKeyboardLayout() {
     return cachedLayout;
   }
 
-  const layout = navigator.keyboard ? await detect() : await detectLegacy();
+  let layout;
+  if (navigator.keyboard) {
+    try {
+      layout = await detect();
+    } catch {
+      // Chromium exposes navigator.keyboard inside cross-origin iframes but
+      // may deny getLayoutMap through Permissions Policy. Keyboard shortcuts
+      // still work with the overwhelmingly common QWERTY default, and the
+      // rejected promise must not bubble through Vue's error handler.
+      layout = LAYOUT_QWERTY;
+    }
+  } else {
+    layout = await detectLegacy();
+  }
   window.cw_keyboard_layout = layout;
   return layout;
 }

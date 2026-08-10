@@ -70,6 +70,7 @@ class DashboardController < ActionController::Base
       'LOGO' => ENV.fetch('LOGO', '/brand-assets/logo.svg'),
       'LOGO_DARK' => ENV.fetch('LOGO_DARK', '/brand-assets/logo_dark.svg'),
       'LOGO_THUMBNAIL' => ENV.fetch('LOGO_THUMBNAIL', '/brand-assets/logo_thumbnail.svg'),
+      'QIVU_PARENT_ORIGIN' => ENV.fetch('QIVU_PARENT_ORIGIN', 'https://parceiro.qivu.com.br'),
       'DISPLAY_MANIFEST' => false
     }
   end

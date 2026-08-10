@@ -77,6 +77,19 @@ describe('useDetectKeyboardLayout', () => {
     expect([LAYOUT_QWERTY, LAYOUT_QWERTZ, LAYOUT_AZERTY]).toContain(layout);
   });
 
+  it('falls back to QWERTY when keyboard map permission is denied', async () => {
+    navigator.keyboard = {
+      getLayoutMap: vi
+        .fn()
+        .mockRejectedValue(new DOMException('Denied', 'SecurityError')),
+    };
+
+    const layout = await useDetectKeyboardLayout();
+
+    expect(layout).toBe(LAYOUT_QWERTY);
+    expect(window.cw_keyboard_layout).toBe(LAYOUT_QWERTY);
+  });
+
   it('should cache the detected layout', async () => {
     navigator.keyboard = {
       getLayoutMap: vi.fn().mockResolvedValue(

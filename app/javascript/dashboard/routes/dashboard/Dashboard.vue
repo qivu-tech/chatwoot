@@ -79,13 +79,15 @@ export default {
         // Only release it after the account payload (and therefore its brand
         // and module policy) has reached the authenticated dashboard.
         if (window.parent !== window) {
-          let targetOrigin = '*';
-          try {
-            targetOrigin = new URL(document.referrer).origin;
-          } catch {
-            // No referrer is harmless; the message carries no user data.
+          // document.referrer points to the CRM login page after the SSO
+          // redirect, not to the embedding portal. ancestorOrigins retains the
+          // actual parent origin across that redirect.
+          const targetOrigin =
+            window.location.ancestorOrigins?.[0] ||
+            window.globalConfig?.QIVU_PARENT_ORIGIN;
+          if (targetOrigin) {
+            window.parent.postMessage({ type: 'qivu-crm-ready' }, targetOrigin);
           }
-          window.parent.postMessage({ type: 'qivu-crm-ready' }, targetOrigin);
         }
       },
       { immediate: true, flush: 'post' }
