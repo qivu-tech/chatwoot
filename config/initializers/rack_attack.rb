@@ -41,8 +41,12 @@ class Rack::Attack
       path_without_extentions == '/auth/sign_in' && post?
     end
 
+    def request_param(name)
+      params[name].presence || ActionDispatch::Request.new(env).params[name].presence
+    end
+
     def sso_login_request?
-      login_request? && params['sso_auth_token'].present?
+      login_request? && request_param('sso_auth_token').present?
     end
   end
 
@@ -101,17 +105,17 @@ class Rack::Attack
   # password-login buckets prevents embedded SSO refreshes (and users behind
   # the same NAT) from locking one another out.
   throttle('login/ip', limit: 5, period: 5.minutes) do |req|
-    if req.login_request? && req.params['mfa_token'].blank? && !req.sso_login_request?
+    if req.login_request? && req.request_param('mfa_token').blank? && !req.sso_login_request?
       req.ip
     end
   end
 
   throttle('login/email', limit: 10, period: 15.minutes) do |req|
-    if req.login_request? && req.params['mfa_token'].blank? && !req.sso_login_request?
+    if req.login_request? && req.request_param('mfa_token').blank? && !req.sso_login_request?
       # ref: https://github.com/rack/rack-attack/issues/399
       # NOTE: This line used to throw ArgumentError /rails/action_mailbox/sendgrid/inbound_emails : invalid byte sequence in UTF-8
       # Hence placed in the if block
-      email = req.params['email'].presence || ActionDispatch::Request.new(req.env).params['email'].presence
+      email = req.request_param('email')
       email.to_s.downcase.gsub(/\s+/, '')
     end
   end
