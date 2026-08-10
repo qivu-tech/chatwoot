@@ -55,6 +55,7 @@ export default {
     const { width: windowWidth } = useWindowSize();
     const callsStore = useCallsStore();
     const { branding, primaryColor } = useAccountBranding();
+    let crmReadyPosted = false;
     watch(
       primaryColor,
       color => {
@@ -78,7 +79,7 @@ export default {
         // The portal keeps its own branded loading surface above the iframe.
         // Only release it after the account payload (and therefore its brand
         // and module policy) has reached the authenticated dashboard.
-        if (window.parent !== window) {
+        if (window.parent !== window && !crmReadyPosted) {
           // document.referrer points to the CRM login page after the SSO
           // redirect, not to the embedding portal. ancestorOrigins retains the
           // actual parent origin across that redirect.
@@ -87,6 +88,7 @@ export default {
             window.globalConfig?.QIVU_PARENT_ORIGIN;
           if (targetOrigin) {
             window.parent.postMessage({ type: 'qivu-crm-ready' }, targetOrigin);
+            crmReadyPosted = true;
           }
         }
       },

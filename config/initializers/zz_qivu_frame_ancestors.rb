@@ -5,7 +5,6 @@
 # party sites.
 module Qivu
   class FrameAncestors
-    HEADER = "frame-ancestors 'self' https://parceiro.qivu.com.br"
     WIDGET_PATH = %r{\A/(widget|api/v\d+/widget|packs/js/sdk)}
 
     def initialize(app)
@@ -16,7 +15,8 @@ module Qivu
       status, headers, body = @app.call(env)
       unless env['PATH_INFO'].to_s.match?(WIDGET_PATH)
         headers.delete_if { |key, _| key.casecmp?('x-frame-options') }
-        headers['Content-Security-Policy'] = HEADER
+        parent_origin = ENV.fetch('QIVU_PARENT_ORIGIN', 'https://parceiro.qivu.com.br')
+        headers['Content-Security-Policy'] = "frame-ancestors 'self' #{parent_origin}"
       end
       [status, headers, body]
     end
