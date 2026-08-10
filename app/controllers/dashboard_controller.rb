@@ -58,7 +58,7 @@ class DashboardController < ActionController::Base
   # branding still wins inside the authenticated dashboard; this only ensures
   # that login/bootstrap HTML never exposes the upstream product.
   def qivu_branding_config
-    return {} unless ENV['QIVU_WHITE_LABEL'] == 'true'
+    return {} unless qivu_white_label?
 
     {
       'INSTALLATION_NAME' => ENV.fetch('INSTALLATION_NAME', 'Qivu'),
@@ -104,7 +104,13 @@ class DashboardController < ActionController::Base
       FACEBOOK_API_VERSION: GlobalConfigService.load('FACEBOOK_API_VERSION', 'v18.0'),
       WHATSAPP_APP_ID: GlobalConfigService.load('WHATSAPP_APP_ID', ''),
       WHATSAPP_CONFIGURATION_ID: GlobalConfigService.load('WHATSAPP_CONFIGURATION_ID', ''),
-      IS_ENTERPRISE: ChatwootApp.enterprise?,
+      # The upstream image includes the Enterprise code, which makes
+      # ChatwootApp.enterprise? true even when no Enterprise plan is enabled.
+      # In Qivu's embedded self-hosted mode that flag makes the dashboard call
+      # Cloud-only endpoints (for example /enterprise/.../limits), producing a
+      # stream of expected 404s in every client. Advertise the capabilities
+      # actually available to white-label tenants instead.
+      IS_ENTERPRISE: qivu_white_label? ? false : ChatwootApp.enterprise?,
       AZURE_APP_ID: GlobalConfigService.load('AZURE_APP_ID', ''),
       GIT_SHA: GIT_HASH,
       ALLOWED_LOGIN_METHODS: allowed_login_methods,
@@ -116,6 +122,10 @@ class DashboardController < ActionController::Base
     return [] unless ChatwootApp.chatwoot_cloud?
 
     PlatformBanner.active.order(created_at: :desc).as_json(only: %i[id banner_message banner_type updated_at])
+  end
+
+  def qivu_white_label?
+    ENV['QIVU_WHITE_LABEL'] == 'true'
   end
 
   def allowed_login_methods
